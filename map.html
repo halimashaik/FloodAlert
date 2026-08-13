@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FloodAlert - Live Map</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    #liveMap { height: 400px; width: 100%; }
+    .legend {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: white;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+    .legend-item { display: flex; align-items: center; margin-bottom: 4px; }
+    .legend-color {
+      width: 12px; height: 12px;
+      margin-right: 8px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <section class="container mx-auto px-4 py-8">
+    <div class="bg-white rounded-lg shadow-md overflow-hidden relative">
+      <div class="p-4 border-b">
+        <h2 class="font-bold text-lg flex items-center">
+          <i class="fas fa-map-marked-alt text-primary mr-2"></i>
+          Live Flood Map (Near Your Location)
+        </h2>
+      </div>
+
+      <div class="flex items-center gap-2 px-4 py-2">
+        <input id="searchBox" type="text" placeholder="Search location..." class="border rounded px-3 py-1 w-full max-w-sm" />
+        <button id="searchBtn" class="bg-blue-600 text-white px-4 py-1 rounded">Search</button>
+        <button id="clearSearch" class="bg-gray-400 text-white px-3 py-1 rounded">Clear</button>
+      </div>
+
+      <div id="liveMap"></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-color" style="background:red"></div> Severe Flooding</div>
+        <div class="legend-item"><div class="legend-color" style="background:orange"></div> Moderate Flooding</div>
+        <div class="legend-item"><div class="legend-color" style="background:green"></div> Safe Area</div>
+      </div>
+    </div>
+
+    <div class="mt-6 p-4 bg-white rounded-lg shadow">
+      <h3 class="text-lg font-semibold mb-2">Nearby Flood Reports (within 100 km)</h3>
+      <ul id="locationList" class="list-disc pl-5 text-sm text-gray-700 space-y-1"></ul>
+    </div>
+  </section>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const map = L.map('liveMap');
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      function getDistance(lat1, lon1, lat2, lon2) {
+        const toRad = angle => (angle * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                  Math.sin(dLon / 2) ** 2;
+        return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      }
+
+      const reports = [
+        { lat: 28.6139, lng: 77.2090, severity: 'danger', message: 'Severe Flooding in Delhi' },
+        { lat: 19.0760, lng: 72.8777, severity: 'warning', message: 'Moderate Flooding in Mumbai' },
+        { lat: 13.0827, lng: 80.2707, severity: 'safe', message: 'Chennai is Safe' },
+        { lat: 17.3850, lng: 78.4867, severity: 'danger', message: 'Severe Flooding in Hyderabad' },
+        { lat: 22.5726, lng: 88.3639, severity: 'warning', message: 'Water levels rising in Kolkata' },
+        { lat: 12.9716, lng: 77.5946, severity: 'safe', message: 'Bangalore area is currently safe' },
+        { lat: 26.8467, lng: 80.9462, severity: 'warning', message: 'Lucknow reports moderate flooding' }
+      ];
+
+      document.getElementById('searchBtn').addEventListener('click', () => {
+        const query = document.getElementById('searchBox').value.trim();
+        if (!query) return;
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+          .then(res => res.json())
+          .then(data => {
+            if (data.length > 0) {
+              const lat = parseFloat(data[0].lat);
+              const lon = parseFloat(data[0].lon);
+              map.setView([lat, lon], 12);
+              L.marker([lat, lon]).addTo(map).bindPopup(`<b>${query}</b>`).openPopup();
+            } else {
+              alert("Location not found");
+            }
+          });
+      });
+
+      document.getElementById('clearSearch').addEventListener('click', () => {
+        document.getElementById('searchBox').value = '';
+        map.eachLayer(layer => {
+          if (layer instanceof L.Marker && !layer._popup || (layer._popup && !layer._popup.getContent().includes('Your Location'))) {
+            map.removeLayer(layer);
+          }
+        });
+      });
+
+      navigator.geolocation.getCurrentPosition(position => {
+        const userLat = position.coords.latitude;
+        const userLng = position.coords.longitude;
+        map.setView([userLat, userLng], 10);
+
+        L.marker([userLat, userLng])
+          .addTo(map)
+          .bindPopup("<b>Your Location</b>")
+          .openPopup();
+
+        reports.forEach(report => {
+          const distance = getDistance(userLat, userLng, report.lat, report.lng);
+          if (distance <= 100) {
+            const color = report.severity === 'danger' ? 'red' :
+                          report.severity === 'warning' ? 'orange' : 'green';
+            L.circleMarker([report.lat, report.lng], {
+              radius: 10,
+              color,
+              fillColor: color,
+              fillOpacity: 0.7
+            }).addTo(map).bindPopup(`<strong>${report.message}</strong><br><small>${Math.round(distance)} km away</small>`);
+
+            const listItem = document.createElement('li');
+            listItem.textContent = `${report.message} — ${Math.round(distance)} km away`;
+            listItem.classList.add(color === 'red' ? 'text-red-600' : color === 'orange' ? 'text-yellow-600' : 'text-green-600');
+            document.getElementById('locationList').appendChild(listItem);
+          }
+        });
+      }, () => {
+        alert("Could not get your location. Showing default map.");
+        map.setView([20.5937, 78.9629], 5);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -67,39 +67,26 @@ The current project is a front-end prototype and does not yet connect to a live 
 
 ## Screenshots of Visualizations/Results
 
-Screenshots can be added here to demonstrate the main features and results of the application.
-
-### Main Dashboard
-
-_Add a screenshot of the FloodAlert dashboard here._
-
-```text
+### Dashboard
 ![FloodAlert Dashboard](screenshots/dashboard.png)
-```
 
-### Live Flood Map
-
-_Add a screenshot showing the interactive flood map, markers, severity legend, and nearby reports._
-
-```text
-![Live Flood Map](screenshots/flood-map.png)
-```
+### Interactive Flood Map
+![Flood Map](screenshots/flood-map.png)
 
 ### Flood Reporting
+![Report Flood Conditions](screenshots/report-flood.png)
 
-_Add a screenshot of the quick/detailed flood reporting section here._
+### Emergency Resources
+![Emergency Resources](screenshots/emergency-resources.png)
 
-```text
-![Flood Reporting](screenshots/flood-report.png)
-```
+### Community Hub
+![Community Hub](screenshots/community.png)
 
-### Login and Registration
+### Login
+![Login Page](screenshots/login.png)
 
-_Add a screenshot of the login/registration interface here._
-
-```text
-![Login and Registration](screenshots/login.png)
-```
+### Registration
+![Registration Page](screenshots/registration.png)
 
 ## Technologies
 

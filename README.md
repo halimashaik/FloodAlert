@@ -4,10 +4,7 @@ A web-based citizen disaster management system designed to help users monitor fl
 
 ## Demo Link
 
-**Demo:** Not deployed yet.
-
-> The project can currently be run locally. A live deployment link can be added here once the project is hosted using GitHub Pages, Netlify, Vercel, or another hosting platform.
-
+**Live Demo:** [FloodAlert](https://youtu.be/S66-VV_X8iI)
 ## Table of Contents
 
 - [Business Understanding](#business-understanding)
